@@ -128,10 +128,11 @@ export function Registry({ facts }: { facts: FactDTO[] }) {
           minZoom: 6,
           maxZoom: 17,
         });
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-          subdomains: "abcd",
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          subdomains: "abc",
           maxZoom: 19,
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
         }).addTo(map);
         L.control.scale({ imperial: false, position: "bottomleft", maxWidth: 120 }).addTo(map);
 
@@ -594,7 +595,7 @@ export function Registry({ facts }: { facts: FactDTO[] }) {
                 des Pins. Projection WGS 84.
               </p>
               <p className="lbl text-[9px] text-ink/45">
-                Fond : OpenStreetMap · CARTO · Échelle variable
+                Fond : OpenStreetMap · Échelle variable
               </p>
             </div>
           </div>
