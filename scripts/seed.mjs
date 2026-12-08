@@ -1,8 +1,5 @@
-import "dotenv/config";
-import { Pool } from "pg";
-
-const url =
-  process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5432/app_db";
+// Usage : `netlify dev:exec node scripts/seed.mjs` (connexion fournie par Netlify Database).
+import { getDatabase } from "@netlify/database";
 
 /**
  * Jeu de données de démonstration — faits saisis à titre d'exemple.
@@ -89,7 +86,7 @@ rows.forEach((r) => {
   );
 });
 
-const pool = new Pool({ connectionString: url });
+const { pool } = getDatabase();
 try {
   await pool.query("DELETE FROM facts");
   const sql = `
