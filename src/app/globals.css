@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f2ede3;
+  --color-paper-2: #e8e1d4;
+  --color-paper-3: #dcd3c2;
+  --color-ink: #10222e;
+  --color-ink-soft: #4b5d69;
+  --color-lagon: #0f5c6b;
+  --color-vermillon: #c6371f;
+  --color-ocre: #d08a16;
+  --color-encre: #3e6b4a;
+  --color-plate: #0b1c25;
+
+  --font-display: "Bodoni Moda", Didot, "Times New Roman", Georgia, serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1;
+  }
+
+  section[id],
+  div[id] {
+    scroll-margin-top: 84px;
+  }
+
+  ::selection {
+    background: #10222e;
+    color: #f2ede3;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+  }
+}
+
+/* ————— Étiquettes de cartouche : petites capitales monospace très espacées ————— */
+.lbl {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-weight: 500;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.display-italic {
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* ————— Filets ————— */
+.hair {
+  border-color: rgba(16, 34, 46, 0.16);
+}
+.hair-light {
+  border-color: rgba(242, 237, 227, 0.22);
+}
+
+/* ————— Plaque de carte : fond de repli gravé si les tuiles échouent ————— */
+.plate {
+  background-color: #0b1c25;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(15, 92, 107, 0.3) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(90deg, rgba(15, 92, 107, 0.3) 0 1px, transparent 1px 72px),
+    radial-gradient(120% 90% at 50% 0%, rgba(15, 92, 107, 0.35) 0%, rgba(11, 28, 37, 0) 70%);
+}
+
+/* pas de `background` ici : `.plate` fournit le fond gravé de repli */
+.leaflet-container {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.nc-tip {
+  background: #f2ede3 !important;
+  border: 1px solid rgba(16, 34, 46, 0.35) !important;
+  color: #10222e !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--font-mono) !important;
+  letter-spacing: 0.06em;
+  padding: 3px 7px !important;
+}
+
+.nc-tip::before {
+  display: none !important;
+}
+
+/* ————— Mouvement : précision d'instrument ————— */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.row-in {
+  animation: row-in 320ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes pulse-ring {
+  0% {
+    stroke-opacity: 0.9;
+    stroke-width: 2.5;
+  }
+  70% {
+    stroke-opacity: 0.05;
+    stroke-width: 8;
+  }
+  100% {
+    stroke-opacity: 0;
+    stroke-width: 9;
+  }
+}
+
+.nc-pulse {
+  animation: pulse-ring 1600ms ease-out infinite;
+  transform-origin: center;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 640ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .row-in,
+  .rise,
+  .nc-pulse {
+    animation: none !important;
+  }
+}
+
+/* ————— Barre de défilement discrète ————— */
+.thin-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(16, 34, 46, 0.28);
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
