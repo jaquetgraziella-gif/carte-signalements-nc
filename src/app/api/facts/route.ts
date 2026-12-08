@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { desc, eq, like, or } from "drizzle-orm";
-import { db } from "@/db";
-import { facts, type NewFactRow } from "@/db/schema";
+import { getDb } from "../../../../db";
+import { facts, type NewFactRow } from "../../../../db/schema";
 import type { FactType, Gravite, Statut } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
       const likeQ = like(facts.titre, `%${q}%`);
       conditions.push(likeQ);
     }
-    const rows = await db
+    const rows = await getDb()
       .select()
       .from(facts)
       .where(conditions.length ? or(...conditions) : undefined)
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
 
   try {
     const year = faitLe.getUTCFullYear();
-    const existing = await db
+    const existing = await getDb()
       .select({ ref: facts.ref })
       .from(facts)
       .where(like(facts.ref, `NC-${year}-%`));
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
       source: String(body.source ?? "").trim() || "Signalement citoyen",
     };
 
-    const inserted = await db.insert(facts).values(row).returning();
+    const inserted = await getDb().insert(facts).values(row).returning();
     return NextResponse.json({ fact: inserted[0] }, { status: 201 });
   } catch (error) {
     console.error("POST /api/facts", error);

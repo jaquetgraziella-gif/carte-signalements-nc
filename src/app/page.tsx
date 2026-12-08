@@ -1,6 +1,6 @@
 import { desc } from "drizzle-orm";
-import { db } from "@/db";
-import { facts } from "@/db/schema";
+import { getDb } from "../../db";
+import { facts } from "../../db/schema";
 import { fmtDateTime, type FactDTO } from "@/lib/format";
 import { Registry } from "@/components/Registry";
 import { StatsBoard } from "@/components/StatsBoard";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 async function loadFacts(): Promise<FactDTO[]> {
   try {
-    const rows = await db.select().from(facts).orderBy(desc(facts.faitLe));
+    const rows = await getDb().select().from(facts).orderBy(desc(facts.faitLe));
     return rows.map((r) => ({
       id: r.id,
       ref: r.ref,
