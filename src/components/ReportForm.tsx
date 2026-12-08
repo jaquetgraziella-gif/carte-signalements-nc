@@ -1,29 +1,38 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type * as Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { citation, copyText, toDecimal, toDMS, type FactDTO } from "@/lib/format";
 
 const NOUMEA: [number, number] = [-22.2758, 166.458];
 
-function defaultDateTime() {
+function computeDefaultDateTime() {
   const d = new Date(Date.now() - 2 * 3600e3);
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function formatDateFR(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
 }
 
 const inputCls =
   "mt-1 w-full border border-paper/25 bg-plate px-3 py-2.5 text-[13.5px] text-paper outline-none transition-colors placeholder:text-paper/35 focus:border-ocre";
 
 export function ReportForm() {
+  const router = useRouter();
   const [type, setType] = useState<"agression" | "vol">("agression");
   const [titre, setTitre] = useState("");
   const [commune, setCommune] = useState("");
   const [quartier, setQuartier] = useState("");
   const [description, setDescription] = useState("");
   const [gravite, setGravite] = useState("moyen");
-  const [faitLe, setFaitLe] = useState(defaultDateTime);
+  const [faitLe, setFaitLe] = useState("");
   const [pos, setPos] = useState<{ lat: number; lng: number }>({
     lat: NOUMEA[0],
     lng: NOUMEA[1],
@@ -37,6 +46,10 @@ export function ReportForm() {
   const mapRef = useRef<Leaflet.Map | null>(null);
   const markerRef = useRef<Leaflet.Marker | null>(null);
 
+  useEffect(() => {
+    setFaitLe((prev) => prev || computeDefaultDateTime());
+  }, []);
+
   /* leaflet est importé dynamiquement : le module accède à `window`, ce qui
      ferait échouer le rendu serveur de cette section. */
   useEffect(() => {
@@ -44,6 +57,7 @@ export function ReportForm() {
     if (!host || mapRef.current) return;
     let disposed = false;
     let ro: ResizeObserver | null = null;
+    let timer: number | null = null;
 
     (async () => {
       try {
@@ -56,7 +70,7 @@ export function ReportForm() {
         const map = L.map(host, {
           center: NOUMEA,
           zoom: 11,
-          zoomControl: false,
+          zoomControl: true,
           scrollWheelZoom: true,
           minZoom: 7,
           maxZoom: 17,
@@ -68,8 +82,24 @@ export function ReportForm() {
             '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
         }).addTo(map);
 
-        const marker = L.marker(NOUMEA, { draggable: true, opacity: 0.95 }).addTo(map);
-        marker.bindTooltip("Point relevé", { direction: "top", className: "nc-tip" });
+        const pinIcon = L.divIcon({
+          className: "",
+          iconSize: [28, 36],
+          iconAnchor: [14, 34],
+          html: `<svg width="28" height="36" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.55))">
+            <path d="M14 1C7.37 1 2 6.37 2 13C2 21.5 14 34 14 34C14 34 26 21.5 26 13C26 6.37 20.63 1 14 1Z" fill="#D94E34" stroke="#F6F1E7" stroke-width="2"/>
+            <circle cx="14" cy="13" r="4.5" fill="#F6F1E7"/>
+          </svg>`,
+        });
+
+        const marker = L.marker(NOUMEA, {
+          draggable: true,
+          icon: pinIcon,
+        }).addTo(map);
+        marker.bindTooltip("Déplacez ou cliquez sur la carte", {
+          direction: "top",
+          className: "nc-tip",
+        });
         marker.on("dragend", () => {
           const ll = marker.getLatLng();
           setPos({ lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) });
@@ -86,6 +116,10 @@ export function ReportForm() {
 
         mapRef.current = map;
         markerRef.current = marker;
+
+        requestAnimationFrame(() => map.invalidateSize());
+        timer = window.setTimeout(() => map.invalidateSize(), 350);
+
         ro = new ResizeObserver(() => map.invalidateSize());
         ro.observe(host);
       } catch (err) {
@@ -95,6 +129,7 @@ export function ReportForm() {
 
     return () => {
       disposed = true;
+      if (timer !== null) window.clearTimeout(timer);
       if (ro) ro.disconnect();
       if (mapRef.current) {
         mapRef.current.remove();
@@ -106,7 +141,10 @@ export function ReportForm() {
 
   const recentrer = () => {
     const m = mapRef.current;
-    if (m) m.flyTo(NOUMEA, 11, { duration: 0.7 });
+    if (m) {
+      m.invalidateSize();
+      m.flyTo(NOUMEA, 11, { duration: 0.7 });
+    }
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -155,6 +193,7 @@ export function ReportForm() {
         statut: f.statut,
         source: f.source,
       });
+      router.refresh();
     } catch {
       setError("Réseau indisponible, le signalement n'a pas été transmis.");
     } finally {
@@ -200,7 +239,7 @@ export function ReportForm() {
               </h2>
               <p className="mt-4 max-w-[46ch] text-[14px] leading-[1.65] text-paper/70">
                 Déplacez le repère sur le point exact du fait : la coordonnée est enregistrée en
-                WGS 84 avec la commune et l'heure, puis reçoit immédiatement un n° de référence à
+                WGS 84 avec la commune et l&apos;heure, puis reçoit immédiatement un n° de référence à
                 citer.
               </p>
               <div className="mt-5 border-t border-paper/25 pt-4">
@@ -225,7 +264,7 @@ export function ReportForm() {
                 </div>
                 <p className="mt-4 max-w-[54ch] text-[14px] leading-[1.7] text-ink/75">
                   « {done.titre} » — {done.quartier ? `${done.quartier}, ` : ""}
-                  {done.commune}, saisi le {new Date(done.faitLe).toLocaleDateString("fr-FR")}. La
+                  {done.commune}, saisi le {formatDateFR(done.faitLe)}. La
                   ligne apparaît désormais dans le registre et sur la planche.
                 </p>
                 <div className="mt-5 space-y-1.5 border-t border-ink/20 pt-4">
@@ -400,6 +439,7 @@ export function ReportForm() {
                   </div>
                   <div
                     ref={el}
+                    style={{ height: "260px", width: "100%" }}
                     className="plate mt-1.5 h-[240px] w-full border border-paper/25 sm:h-[260px]"
                   />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -424,8 +464,8 @@ export function ReportForm() {
                   {sending ? "Enregistrement…" : "Déposer le signalement"}
                 </button>
                 <p className="mt-3 max-w-[62ch] text-[11.5px] leading-[1.6] text-paper/45">
-                  Aucune donnée personnelle n'est publiée. Les coordonnées sont rattachées à un
-                  point de lieu public ; l'identité du signalant reste strictement hors registre.
+                  Aucune donnée personnelle n&apos;est publiée. Les coordonnées sont rattachées à un
+                  point de lieu public ; l&apos;identité du signalant reste strictement hors registre.
                 </p>
               </form>
             )}
