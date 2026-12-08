@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { desc, eq, like, or } from "drizzle-orm";
+import { desc, like, or, sql } from "drizzle-orm";
 import { getDb } from "../../../../db";
 import { facts, type NewFactRow } from "../../../../db/schema";
 import type { FactType, Gravite, Statut } from "@/lib/format";
@@ -10,8 +10,35 @@ const TYPES: FactType[] = ["agression", "vol"];
 const GRAVITES: Gravite[] = ["faible", "moyen", "eleve"];
 const STATUTS: Statut[] = ["enquete", "elucide", "sanssuite"];
 
+let tableReady = false;
+
+async function ensureFactsTable() {
+  if (tableReady) return;
+  const db = getDb();
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS facts (
+      id serial PRIMARY KEY,
+      ref text NOT NULL UNIQUE,
+      type text NOT NULL,
+      titre text NOT NULL,
+      description text NOT NULL,
+      commune text NOT NULL,
+      quartier text,
+      lat double precision NOT NULL,
+      lng double precision NOT NULL,
+      fait_le timestamp with time zone NOT NULL,
+      gravite text NOT NULL DEFAULT 'moyen',
+      statut text NOT NULL DEFAULT 'enquete',
+      source text NOT NULL DEFAULT 'Signalement citoyen',
+      created_at timestamp with time zone NOT NULL DEFAULT now()
+    )
+  `);
+  tableReady = true;
+}
+
 export async function GET(request: Request) {
   try {
+    await ensureFactsTable();
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.trim();
     const conditions = [];
@@ -70,13 +97,18 @@ export async function POST(request: Request) {
   }
 
   try {
+    await ensureFactsTable();
     const year = faitLe.getUTCFullYear();
     const existing = await getDb()
       .select({ ref: facts.ref })
       .from(facts)
       .where(like(facts.ref, `NC-${year}-%`));
-    const seq = existing.length + 1;
-    const ref = `NC-${year}-${String(seq).padStart(4, "0")}`;
+
+    const maxSeq = existing.reduce((max, item) => {
+      const n = Number(item.ref.split("-").pop() ?? 0);
+      return Number.isFinite(n) && n > max ? n : max;
+    }, 0);
+    const ref = `NC-${year}-${String(maxSeq + 1).padStart(4, "0")}`;
 
     const row: NewFactRow = {
       ref,
